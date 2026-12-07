@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TODO - Personal Organizer</title>
+<style>
+:root {
+    --green: #16a34a;
+    --orange: #ea580c;
+    --blue: #2563eb;
+    --red: #dc2626;
+    --dark: #1e293b;
+    --muted: #64748b;
+    --bg: #f1f5f3;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: var(--bg); color: var(--dark); }
+header {
+    background: var(--green); color: white; padding: 22px 7%;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; flex-wrap: wrap;
+}
+.logo { font-size: 30px; font-weight: bold; letter-spacing: 2px; }
+header p { font-size: 13px; margin-top: 5px; color: #dcfce7; }
+.save-indicator { font-size: 12px; background: #ffffff25; padding: 9px 13px; border-radius: 20px; }
+.container { max-width: 1150px; margin: 30px auto; padding: 0 18px; }
+.welcome { margin-bottom: 25px; }
+.welcome h2 { font-size: 25px; margin-bottom: 7px; }
+.welcome p { color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; }
+.stat { padding: 20px; border-radius: 12px; color: white; }
+.stat h3 { font-size: 13px; }
+.stat h2 { font-size: 30px; margin-top: 10px; }
+.green { background: var(--green); }
+.orange { background: var(--orange); }
+.blue { background: var(--blue); }
+.panel { background: white; border-radius: 12px; padding: 22px; margin-bottom: 22px; box-shadow: 0 3px 12px #0000000b; }
+.panel h2 { margin-bottom: 16px; font-size: 20px; }
+input, textarea, select {
+    width: 100%; padding: 12px; border: 1px solid #d1d5db;
+    border-radius: 7px; font-family: Arial; font-size: 14px;
+    margin-bottom: 12px; outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--green); }
+textarea { min-height: 220px; resize: vertical; line-height: 1.6; }
+button { padding: 11px 15px; border: none; border-radius: 7px; color: white; font-weight: bold; cursor: pointer; font-size: 13px; }
+button:hover { opacity: .85; }
+.green-btn { background: var(--green); }
+.orange-btn { background: var(--orange); }
+.blue-btn { background: var(--blue); }
+.red-btn { background: var(--red); }
+.gray-btn { background: #64748b; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.button-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin-top: 18px; }
+.folder-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 17px; cursor: pointer; transition: .2s; background: white; min-width: 0; }
+.folder-card:hover { border-color: var(--green); transform: translateY(-2px); }
+.folder-icon { font-size: 30px; margin-bottom: 12px; }
+.folder-card h3 { font-size: 16px; overflow-wrap: anywhere; }
+.folder-card p { color: var(--muted); font-size: 12px; margin-top: 7px; }
+.folder-actions { display: flex; gap: 7px; margin-top: 13px; }
+.folder-actions button { flex: 1; padding: 8px; font-size: 11px; }
+.document-list { margin-top: 15px; }
+.document-card { border: 1px solid #e2e8f0; padding: 16px; border-radius: 9px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.document-card h3 { font-size: 15px; overflow-wrap: anywhere; }
+.document-card p { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.document-card button { margin-top: 8px; }
+.empty { text-align: center; padding: 35px 10px; color: #94a3b8; }
+.hidden { display: none !important; }
+.back-button { background: #e2e8f0; color: #334155; margin-bottom: 16px; }
+.color-options { display: flex; gap: 12px; margin: 5px 0 15px; }
+.color-choice { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 3px solid white; outline: 1px solid #cbd5e1; }
+.color-choice.selected { outline: 3px solid #334155; }
+.editor-info { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+footer { text-align: center; padding: 25px; color: var(--muted); font-size: 12px; }
+@media(max-width: 600px) {
+    .stats { grid-template-columns: 1fr; }
+    header { padding: 20px; }
+    .document-card { align-items: flex-start; flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<header>
+    <div><div class="logo">TODO.</div><p>Your Personal Digital Organizer</p></div>
+    <div class="save-indicator" id="saveStatus">● All changes saved</div>
+</header>
+
+<div class="container">
+    <section class="welcome">
+        <h2>Welcome to your workspace! 👋</h2>
+        <p>Keep your ideas, schoolwork, and important notes organized.</p>
+    </section>
+
+    <section class="stats">
+        <div class="stat green"><h3>TOTAL FOLDERS</h3><h2 id="totalFolders">0</h2></div>
+        <div class="stat orange"><h3>TOTAL DOCUMENTS</h3><h2 id="totalDocs">0</h2></div>
+        <div class="stat blue"><h3>YOUR WORKSPACE</h3><h2 id="totalItems">0</h2></div>
+    </section>
+
+    <section id="homePage">
+        <div class="panel">
+            <h2>+ Create New Folder</h2>
+            <form id="folderForm">
+                <input type="text" id="folderName" placeholder="Enter your folder name..." maxlength="60" required>
+                <p class="editor-info">Choose a folder color:</p>
+                <div class="color-options">
+                    <button type="button" class="color-choice selected" style="background:#16a34a" data-color="#16a34a" aria-label="Green"></button>
+                    <button type="button" class="color-choice" style="background:#ea580c" data-color="#ea580c" aria-label="Orange"></button>
+                    <button type="button" class="color-choice" style="background:#2563eb" data-color="#2563eb" aria-label="Blue"></button>
+                    <button type="button" class="color-choice" style="background:#dc2626" data-color="#dc2626" aria-label="Red"></button>
+                </div>
+                <button class="green-btn" type="submit">+ Create Folder</button>
+            </form>
+        </div>
+
+        <div class="panel">
+            <div class="row"><h2>My Folders</h2><span id="folderCount" class="editor-info"></span></div>
+            <input type="text" id="folderSearch" placeholder="Search folders..." oninput="renderFolders()">
+            <div class="folder-grid" id="folderGrid"></div>
+        </div>
+    </section>
+
+    <section id="folderPage" class="hidden">
+        <button class="back-button" onclick="goHome()">← Back to Folders</button>
+        <div class="panel">
+            <div class="row">
+                <div><h2 id="currentFolderTitle">My Folder</h2><p class="editor-info">Your personal workspace</p></div>
+                <button class="blue-btn" onclick="renameCurrentFolder()">Rename Folder</button>
+            </div>
+        </div>
+        <div class="panel">
+            <h2>+ Create New Document</h2>
+            <form id="documentForm">
+                <input type="text" id="documentName" placeholder="Document name..." maxlength="100" required>
+                <textarea id="documentContent" placeholder="Write your notes, assignments, ideas, or anything here..."></textarea>
+                <button type="submit" class="green-btn">+ Save Document</button>
+                <button type="button" id="cancelDocEdit" class="gray-btn hidden" onclick="cancelDocumentEdit()">Cancel Edit</button>
+            </form>
+        </div>
+        <div class="panel">
+            <h2>My Documents</h2>
+            <input type="text" id="documentSearch" placeholder="Search your documents..." oninput="renderDocuments()">
+            <div class="document-list" id="documentList"></div>
+        </div>
+    </section>
+
+    <section id="editorPage" class="hidden">
+        <button class="back-button" onclick="backToFolder()">← Back to Documents</button>
+        <div class="panel">
+            <h2>Edit Your Document</h2>
+            <input type="text" id="editDocName" placeholder="Document name..." maxlength="100">
+            <textarea id="editDocContent" placeholder="Write your content here..."></textarea>
+            <div class="button-group">
+                <button class="green-btn" onclick="saveEditedDocument()">Save Changes</button>
+                <button class="red-btn" onclick="cancelDocumentEdit()">Cancel</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Backup &amp; Restore</h2>
+        <p class="editor-info">Download a copy of your folders and documents. You can restore them whenever needed.</p>
+        <div class="button-group">
+            <button class="blue-btn" onclick="exportData()">↓ Download Backup</button>
+            <button class="orange-btn" onclick="document.getElementById('importFile').click()">↑ Restore Backup</button>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+    </section>
+</div>
+
+<footer>TODO © 2026 | Organize Your Life, One Folder at a Time. 💚</footer>
+
+<script>
+const STORAGE_KEY = "TODO_PERSONAL_ORGANIZER_V1";
+let folders = [];
+
+try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    const parsed = stored ? JSON.parse(stored) : [];
+    if (Array.isArray(parsed)) {
+        folders = parsed.filter(f => f && typeof f.id === "string" &&
+            typeof f.name === "string" && Array.isArray(f.documents));
+    }
+} catch { folders = []; }
+
+let currentFolderId = null;
+let editingDocumentId = null;
+let selectedColor = "#16a34a";
+
+function saveData() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(folders));
+        document.getElementById("saveStatus").textContent = "● All changes saved";
+        updateStats();
+    } catch (error) {
+        document.getElementById("saveStatus").textContent = "⚠ Storage full or unavailable";
+        alert("Unable to save. Please download a backup of your work.");
+    }
+}
+
+document.querySelectorAll(".color-choice").forEach(button => {
+    button.addEventListener("click", () => {
+        document.querySelectorAll(".color-choice").forEach(b => b.classList.remove("selected"));
+        button.classList.add("selected");
+        selectedColor = button.dataset.color;
+    });
+});
+
+function updateStats() {
+    const totalDocs = folders.reduce((sum, folder) => sum + folder.documents.length, 0);
+    document.getElementById("totalFolders").textContent = folders.length;
+    document.getElementById("totalDocs").textContent = totalDocs;
+    document.getElementById("totalItems").textContent = folders.length + totalDocs;
+    document.getElementById("folderCount").textContent = folders.length + " folders";
+}
+
+document.getElementById("folderForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const name = document.getElementById("folderName").value.trim();
+    if (!name) return;
+
+    folders.push({
+        id: crypto.randomUUID(),
+        name,
+        color: selectedColor,
+        documents: [],
+        created: new Date().toISOString()
+    });
+
+    document.getElementById("folderForm").reset();
+    selectedColor = "#16a34a";
+    document.querySelectorAll(".color-choice").forEach(b => b.classList.remove("selected"));
+    document.querySelector('[data-color="#16a34a"]').classList.add("selected");
+    saveData();
+    renderFolders();
+});
+
+function renderFolders() {
+    const grid = document.getElementById("folderGrid");
+    const search = document.getElementById("folderSearch").value.toLowerCase();
+    grid.innerHTML = "";
+
+    const filtered = folders.filter(folder => folder.name.toLowerCase().includes(search));
+    if (filtered.length === 0) {
+        grid.innerHTML = '<div class="empty">📁 No folders found. Create your first folder!</div>';
+        return;
+    }
+
+    filtered.forEach(folder => {
+        const card = document.createElement("div");
+        card.className = "folder-card";
+
+        const icon = document.createElement("div");
+        icon.className = "folder-icon";
+        icon.textContent = "📁";
+        icon.style.color = folder.color || "#16a34a";
+
+        const title = document.createElement("h3");
+        title.textContent = folder.name;
+
+        const info = document.createElement("p");
+        info.textContent = folder.documents.length + " documents";
+
+        const open = document.createElement("button");
+        open.className = "green-btn";
+        open.textContent = "Open Folder";
+        open.style.width = "100%";
+        open.style.marginTop = "12px";
+        open.onclick = () => openFolder(folder.id);
+
+        const actions = document.createElement("div");
+        actions.className = "folder-actions";
+
+        const rename = document.createElement("button");
+        rename.className = "blue-btn";
+        rename.textContent = "Rename";
+        rename.onclick = () => renameFolder(folder.id);
+
+        const remove = document.createElement("button");
+        remove.className = "red-btn";
+        remove.textContent = "Delete";
+        remove.onclick = () => deleteFolder(folder.id);
+
+        actions.append(rename, remove);
+        card.append(icon, title, info, open, actions);
+        grid.appendChild(card);
+    });
+}
+
+function renameFolder(id) {
+    const folder = folders.find(f => f.id === id);
+    if (!folder) return;
+    const newName = prompt("Enter new folder name:", folder.name);
+    if (newName === null) return;
+    if (!newName.trim()) { alert("Folder name cannot be empty."); return; }
+    folder.name = newName.trim();
+    saveData();
+    renderFolders();
+    if (currentFolderId === id) {
+        document.getElementById("currentFolderTitle").textContent = folder.name;
+    }
+}
+
+function renameCurrentFolder() { renameFolder(currentFolderId); }
+
+function deleteFolder(id) {
+    const folder = folders.find(f => f.id === id);
+    if (!folder) return;
+    if (!confirm("Delete '" + folder.name + "' and all its documents?")) return;
+    folders = folders.filter(f => f.id !== id);
+    if (currentFolderId === id) goHome();
+    saveData();
+    renderFolders();
+}
+
+function openFolder(id) {
+    currentFolderId = id;
+    document.getElementById("homePage").classList.add("hidden");
+    document.getElementById("editorPage").classList.add("hidden");
+    document.getElementById("folderPage").classList.remove("hidden");
+
+    const folder = getCurrentFolder();
+    if (!folder) { goHome(); return; }
+
+    document.getElementById("currentFolderTitle").textContent = folder.name;
+    document.getElementById("documentSearch").value = "";
+    renderDocuments();
+    window.scrollTo(0, 0);
+}
+
+function getCurrentFolder() { return folders.find(f => f.id === currentFolderId); }
+
+function goHome() {
+    currentFolderId = null;
+    document.getElementById("homePage").classList.remove("hidden");
+    document.getElementById("folderPage").classList.add("hidden");
+    document.getElementById("editorPage").classList.add("hidden");
+    cancelDocumentEdit();
+    renderFolders();
+    window.scrollTo(0, 0);
+}
+
+function backToFolder() {
+    document.getElementById("editorPage").classList.add("hidden");
+    document.getElementById("folderPage").classList.remove("hidden");
+    cancelDocumentEdit();
+    renderDocuments();
+}
+
+document.getElementById("documentForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const folder = getCurrentFolder();
+    if (!folder) return;
+
+    const name = document.getElementById("documentName").value.trim();
+    const content = document.getElementById("documentContent").value;
+    if (!name) return;
+
+    if (editingDocumentId) {
+        const doc = folder.documents.find(d => d.id === editingDocumentId);
+        if (doc) {
+            doc.name = name;
+            doc.content = content;
+            doc.updated = new Date().toISOString();
+        }
+    } else {
+        folder.documents.push({
+            id: crypto.randomUUID(),
+            name,
+            content,
+            created: new Date().toISOString(),
+            updated: new Date().toISOString()
+        });
+    }
+
+    cancelDocumentEdit();
+    saveData();
+    renderDocuments();
+});
+
+function renderDocuments() {
+    const folder = getCurrentFolder();
+    if (!folder) return;
+
+    const list = document.getElementById("documentList");
+    const search = document.getElementById("documentSearch").value.toLowerCase();
+    list.innerHTML = "";
+
+    const filtered = folder.documents.filter(doc =>
+        doc.name.toLowerCase().includes(search) ||
+        doc.content.toLowerCase().includes(search)
+    );
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty">📝 No documents yet. Create one above!</div>';
+        return;
+    }
+
+    filtered.forEach(doc => {
+        const card = document.createElement("div");
+        card.className = "document-card";
+
+        const info = document.createElement("div");
+        const title = document.createElement("h3");
+        title.textContent = "📄 " + doc.name;
+
+        const description = document.createElement("p");
+        description.textContent = "Last updated: " +
+            new Date(doc.updated || doc.created).toLocaleString();
+
+        info.append(title, description);
+
+        const actions = document.createElement("div");
+        actions.className = "button-group";
+
+        const edit = document.createElement("button");
+        edit.className = "blue-btn";
+        edit.textContent = "Open / Edit";
+        edit.onclick = () => openDocument(doc.id);
+
+        const remove = document.createElement("button");
+        remove.className = "red-btn";
+        remove.textContent = "Delete";
+        remove.onclick = () => deleteDocument(doc.id);
+
+        actions.append(edit, remove);
+        card.append(info, actions);
+        list.appendChild(card);
+    });
+}
+
+function openDocument(id) {
+    const folder = getCurrentFolder();
+    if (!folder) return;
+    const doc = folder.documents.find(d => d.id === id);
+    if (!doc) return;
+
+    editingDocumentId = id;
+    document.getElementById("folderPage").classList.add("hidden");
+    document.getElementById("editorPage").classList.remove("hidden");
+    document.getElementById("editDocName").value = doc.name;
+    document.getElementById("editDocContent").value = doc.content;
+    window.scrollTo(0, 0);
+}
+
+function saveEditedDocument() {
+    const folder = getCurrentFolder();
+    if (!folder) return;
+    const doc = folder.documents.find(d => d.id === editingDocumentId);
+    if (!doc) return;
+
+    const name = document.getElementById("editDocName").value.trim();
+    if (!name) { alert("Please enter a document name."); return; }
+
+    doc.name = name;
+    doc.content = document.getElementById("editDocContent").value;
+    doc.updated = new Date().toISOString();
+
+    saveData();
+    backToFolder();
+    alert("Document saved successfully!");
+}
+
+function deleteDocument(id) {
+    const folder = getCurrentFolder();
+    if (!folder) return;
+    if (!confirm("Are you sure you want to delete this document?")) return;
+
+    folder.documents = folder.documents.filter(d => d.id !== id);
+    if (editingDocumentId === id) cancelDocumentEdit();
+    saveData();
+    renderDocuments();
+}
+
+function cancelDocumentEdit() {
+    editingDocumentId = null;
+    document.getElementById("documentForm").reset();
+    document.getElementById("cancelDocEdit").classList.add("hidden");
+}
+
+function exportData() {
+    const backup = {
+        app: "TODO Personal Organizer",
+        version: 1,
+        folders
+    };
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "TODO-Backup.json";
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+document.getElementById("importFile").addEventListener("change", function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+
+            if (!data || data.app !== "TODO Personal Organizer" ||
+                !Array.isArray(data.folders)) throw new Error("Invalid backup");
+
+            const valid = data.folders.every(folder =>
+                folder && typeof folder.id === "string" &&
+                typeof folder.name === "string" &&
+                Array.isArray(folder.documents) &&
+                folder.documents.every(doc =>
+                    doc && typeof doc.id === "string" &&
+                    typeof doc.name === "string" &&
+                    typeof doc.content === "string"
+                )
+            );
+
+            if (!valid) throw new Error("Invalid backup");
+            if (!confirm("Restore backup? This will replace your current folders and documents.")) return;
+
+            folders = data.folders;
+            goHome();
+            saveData();
+            renderFolders();
+            alert("Backup restored successfully!");
+        } catch {
+            alert("Unable to restore. Please choose a valid TODO backup.");
+        } finally {
+            event.target.value = "";
+        }
+    };
+    reader.readAsText(file);
+});
+
+renderFolders();
+updateStats();
+</script>
+</body>
+</html>
